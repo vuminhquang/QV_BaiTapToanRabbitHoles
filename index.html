@@ -40,6 +40,15 @@
             <label class="switch"><input type="radio" name="digits" value="4"><span>4 chữ số</span></label>
             <label class="switch"><input type="radio" name="digits" value="mixed"><span>Hỗn hợp</span></label>
           </div>
+          <div class="field" id="multiplierRow" hidden style="margin-top:11px">
+            <label for="multiplierDigits">Số chữ số của thừa số thứ hai</label>
+            <select id="multiplierDigits">
+              <option value="1">1 chữ số</option>
+              <option value="2" selected>2 chữ số</option>
+              <option value="3">3 chữ số</option>
+              <option value="4">4 chữ số</option>
+            </select>
+          </div>
           <div class="checkbox-stack" id="borrowRules" style="margin-top:11px">
             <label class="check"><input type="checkbox" id="borrowUnit" checked><span>Bắt buộc mượn ở hàng đơn vị</span></label>
             <label class="check"><input type="checkbox" id="borrowTen"><span>Bắt buộc mượn ở hàng chục</span></label>

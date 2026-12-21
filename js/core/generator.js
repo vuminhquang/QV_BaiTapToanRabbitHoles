@@ -40,7 +40,7 @@ export function makeSubtraction({ digits = 3, type = 'one', requiredColumns = []
   throw new Error(`Cannot generate type ${type} for ${digits} digits with these constraints`);
 }
 
-export function makeOtherOperation(op, digits = 3, random = Math.random) {
+export function makeOtherOperation(op, digits = 3, random = Math.random, multiplierDigits = 1) {
   const min = digitMin(digits), max = digitMax(digits);
   let a = randint(min, max, random), b = randint(min, max, random);
   if (op === '+') return { a, b, op, result: a + b, type: 'normal' };
@@ -49,7 +49,8 @@ export function makeOtherOperation(op, digits = 3, random = Math.random) {
     return { a, b, op, result: a - b, type: 'normal' };
   }
   if (op === '×') {
-    b = randint(2, 9, random);
+    if (![1, 2, 3, 4].includes(multiplierDigits)) throw new RangeError('Unsupported multiplier digits');
+    b = randint(multiplierDigits === 1 ? 2 : digitMin(multiplierDigits), digitMax(multiplierDigits), random);
     return { a, b, op, result: a * b, type: 'normal' };
   }
   if (op === '÷') {
@@ -61,7 +62,7 @@ export function makeOtherOperation(op, digits = 3, random = Math.random) {
   throw new RangeError('Unsupported operation');
 }
 
-function mixOneBatch({ count, digits, operation, type, requiredColumns, random }) {
+function mixOneBatch({ count, digits, operation, type, requiredColumns, random, multiplierDigits }) {
   const results = [];
   const seen = new Set();
   for (let i = 0; i < count; i++) {
@@ -72,7 +73,7 @@ function mixOneBatch({ count, digits, operation, type, requiredColumns, random }
       const adjusted = Math.max((type === 'zero' || type === 'consecutive') ? 3 : 2, d, minimumForColumns);
       candidate = operation === '-'
         ? makeSubtraction({ digits: adjusted, type, requiredColumns, random })
-        : makeOtherOperation(operation, d, random);
+        : makeOtherOperation(operation, d, random, multiplierDigits);
       const key = `${candidate.op}:${candidate.a}:${candidate.b}`;
       if (!seen.has(key)) { seen.add(key); break; }
     }
@@ -83,7 +84,7 @@ function mixOneBatch({ count, digits, operation, type, requiredColumns, random }
 
 /** Returns groups instead of flattening; print layout can preserve coherent sections. */
 export function generateWorksheet(options = {}) {
-  const { operation = '-', digits = 3, count = 16, mode = 'mixed', requiredColumns = [], random = Math.random } = options;
+  const { operation = '-', digits = 3, count = 16, mode = 'mixed', requiredColumns = [], random = Math.random, multiplierDigits = 1 } = options;
   if (!['-', '+', '×', '÷'].includes(operation)) throw new RangeError('Unsupported operation');
   if (!(digits === 'mixed' || [2, 3, 4].includes(Number(digits)))) throw new RangeError('Unsupported digits');
   if (!Number.isInteger(count) || count < 1 || count > 80) throw new RangeError('Count must be 1–80');
@@ -104,7 +105,7 @@ export function generateWorksheet(options = {}) {
   let idx = 0;
   return types.map((type, i) => ({
     type,
-    items: mixOneBatch({ count: counts[i], digits, operation, type, requiredColumns, random })
+    items: mixOneBatch({ count: counts[i], digits, operation, type, requiredColumns, random, multiplierDigits })
       .map(p => ({ ...p, number: ++idx }))
   })).filter(g => g.items.length);
 }

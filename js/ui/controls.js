@@ -8,7 +8,7 @@ let lastGroups=[];
 
 function settings() {
   return {
-    operation:radio('operation'), digits:radio('digits'),
+    operation:radio('operation'), digits:radio('digits'), multiplierDigits:Number($('multiplierDigits').value),
     count:Math.max(8,Math.min(40,Number.parseInt($('count').value,10)||16)),
     mode:$('borrowMode').value, columns:Number(radio('columns')),
     size:radio('size'), theme:radio('theme'),
@@ -30,18 +30,19 @@ function regenerate() {
     }
     const groupMode= (s.operation==='-' && !s.onlyBorrow) ? 'normal' : s.mode;
     const groups=generateWorksheet({operation:s.operation,digits:s.digits,count:s.count,mode:groupMode,
-      requiredColumns: required});
+      requiredColumns: required,multiplierDigits:s.multiplierDigits});
     lastGroups=groups;
     const assets=document.body.dataset.assetsBase;
     const pages=renderWorksheet({groups,settings:s,root:$('pages'),assets});
     summary.classList.remove('error');
-    summary.textContent=`Đã tạo ${s.count} bài · ${pages.totalPages} trang A4 (gồm ${s.showAnswer?'1 trang đáp án':'không đáp án'}).`;
+    summary.textContent=`Đã tạo ${s.count} bài · ${pages.totalPages} trang A4 (gồm ${s.showAnswer?'1 trang đáp án':'không đáp án'}).` + (pages.columns && pages.columns<s.columns ? ` Phép nhân: tự bố trí ${pages.columns} cột để đủ ô viết.` : '');
   }catch(error){summary.classList.add('error');summary.textContent=error.message;}
 }
 
 function syncSettings() {
   const op=radio('operation'), digits=radio('digits');
   const isSubtract=op==='-';
+  $('multiplierRow').hidden=op!=='×';
   $('borrowControls').hidden=!isSubtract;
   $('borrowRules').hidden=!isSubtract;
   $('modeRow').hidden=!isSubtract;

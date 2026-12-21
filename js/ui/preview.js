@@ -1,5 +1,6 @@
 import { balancedPageTargets, applyPageLayout, fitPage } from '../layout/page-layout.js';
 import { applyThemeRegions } from '../layout/theme-regions.js';
+import { multiplicationShape, multiplicationPagePlan } from '../layout/multiplication-layout.js';
 
 const pageTitle = {
   '-': 'Phép trừ có nhớ', '+': 'Phép cộng', '×': 'Phép nhân', '÷': 'Phép chia'
@@ -29,12 +30,30 @@ function gridDigits(value, places, problem, showHints) {
   }).join('');
 }
 
+function multiplicationMarkup(p) {
+  const {places,partials}=multiplicationShape(p.a,p.b);
+  const empty=(count,cls='')=>Array.from({length:count},()=>'<span class="arith-cell '+cls+'">&nbsp;</span>').join('');
+  const row=(cls,content,sign='')=>`<div class="arith-row ${cls}"><span class="arith-operator">${sign}</span>${content}</div>`;
+  const working=partials.map(({leading,writable,shift})=>row('arith-partial',
+    empty(leading,'partial-inactive')+empty(writable,'partial-cell')+empty(shift,'partial-inactive'),
+    shift===partials.length-1?'+':'')).join('');
+  return `<div class="arithmetic multiplication" style="--places:${places}">
+    ${row('arith-carry',empty(places,'carry-cell'))}
+    ${row('arith-top',gridDigits(p.a,places,null,false))}
+    ${row('arith-bottom',gridDigits(p.b,places,null,false),'×')}
+    <div class="arith-rule"></div>
+    ${working}${partials.length?'<div class="arith-rule"></div>':''}
+    ${row('arith-answer',empty(places,'answer-cell'))}
+  </div>`;
+}
+
 function exerciseMarkup(p, showHints) {
   const canHint=showHints && p.op==='-' && p.borrow?.hasBorrowing;
   const bottom=p.op==='-'?'−':p.op;
   const places=Math.max(String(p.a).length,String(p.b).length);
   const vertical=p.op==='÷'
     ? `<div class="division-operator"><span class="dividend">${p.a}</span><span class="divisor">${p.b}</span><span class="working"></span><span></span></div>`
+    : p.op==='×' ? multiplicationMarkup(p)
     : `<div class="arithmetic" style="--places:${places}">
         <div class="arith-row arith-top"><span class="arith-operator"></span>${gridDigits(p.a,places,p,canHint)}</div>
         <div class="arith-row arith-bottom"><span class="arith-operator">${bottom}</span>${gridDigits(p.b,places,null,false)}</div>
@@ -67,6 +86,7 @@ function headerMarkup(settings, assets) {
 function themeGuideMarkup(settings) {
   const message = settings.operation === '-'
     ? 'Trừ từ hàng đơn vị; khi không đủ, mượn 1 ở hàng bên trái.'
+    : settings.operation==='×' ? 'Nhân từng chữ số từ phải sang trái; mỗi tích riêng lùi trái một ô, rồi cộng các tích.'
     : 'Đặt các chữ số thẳng cột, tính từ phải sang trái.';
   return `<aside class="memory-tip theme-tip"><div class="tip-content"><h3>Mẹo nhớ:</h3><p class="theme-tip-text">${esc(message)}</p></div></aside>`;
 }
@@ -115,12 +135,15 @@ function splitGroups(groups, capacity) {
 }
 
 export function renderWorksheet({ groups, settings, root, assets }) {
-  const capacity=settings.columns*(settings.size==='large'?3:4);
+  const multiplication=settings.operation==='×';
+  const plan=multiplication?multiplicationPagePlan(groups,settings):null;
+  if(plan) settings={...settings,columns:plan.columns};
+  const capacity=plan?.capacity??settings.columns*(settings.size==='large'?3:4);
   const pages=splitGroups(groups,capacity);
   root.replaceChildren();
   pages.forEach((pageGroups,index) => {
     const page=document.createElement('article');
-    page.className=`sheet theme-${settings.theme} problem-${settings.size} cols-${settings.columns}`;
+    page.className=`sheet theme-${settings.theme} problem-${settings.size} cols-${settings.columns}${multiplication?' multiplication-sheet':''}`;
     page.setAttribute('aria-label',`Phiếu bài tập trang ${index+1}`);
     page.innerHTML=`${headerMarkup(settings,assets)}<div class="sheet-content">${pageGroups.map(g=>makeSection(g,settings,assets)).join('')}</div>${guideMarkup(settings,assets)}<div class="sheet-footer">Phiếu ${index+1}/${pages.length}</div>`;
     root.append(page);
@@ -138,5 +161,5 @@ export function renderWorksheet({ groups, settings, root, assets }) {
       +groups.map(group=>`<section class="answers-group"><h3>${esc(headings[group.type]||'Luyện tập')}</h3><div class="answer-grid">${group.items.map(p=>`<div class="answer-cell"><strong>${p.number}.</strong> ${p.a} ${p.op} ${p.b} = <b>${p.result}</b></div>`).join('')}</div></section>`).join('');
     root.append(answers);
   }
-  return { problemPages:pages.length, totalPages:pages.length+(settings.showAnswer?1:0) };
+  return { problemPages:pages.length, totalPages:pages.length+(settings.showAnswer?1:0),columns:settings.columns };
 }

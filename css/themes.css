@@ -624,3 +624,26 @@
     padding:0 2px!important;
   }
 }
+
+/* Multiplication: independent carry row, shifted partial products and a
+   full-width result. Pagination preserves usable pencil space. */
+.sheet.smart-page.multiplication-sheet[class*='theme-'] .multiplication {font-size:19px;max-width:none}
+.sheet.smart-page.multiplication-sheet.problem-small[class*='theme-'] .multiplication {font-size:17px}
+.sheet.smart-page.multiplication-sheet.problem-large[class*='theme-'] .multiplication {font-size:22px}
+.sheet.smart-page.multiplication-sheet .arith-carry .carry-cell {
+  height:.80em; min-height:.80em; background:rgba(228,236,246,.12);
+  border-top:1px dashed rgba(128,148,168,.20);
+}
+.sheet.smart-page.multiplication-sheet .arith-partial .partial-cell {
+  height:1.30em; min-height:1.30em;
+}
+.sheet.smart-page.multiplication-sheet .arith-partial .partial-inactive {
+  background:transparent;box-shadow:none;border-color:transparent;
+}
+.sheet.smart-page.multiplication-sheet .arith-partial .arith-operator {justify-content:center}
+.sheet.smart-page.multiplication-sheet .arith-answer .answer-cell {height:1.50em;min-height:1.50em}
+@media print {
+ .sheet.smart-page.multiplication-sheet[class*='theme-'] .multiplication {font-size:17px}
+ .sheet.smart-page.multiplication-sheet.problem-small[class*='theme-'] .multiplication {font-size:15px}
+ .sheet.smart-page.multiplication-sheet.problem-large[class*='theme-'] .multiplication {font-size:20px}
+}
